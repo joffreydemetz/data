@@ -327,4 +327,39 @@ class DataTest extends TestCase
 
         $this->assertSame([], $this->data->get('list'));
     }
+
+    /**
+     * pdfBuilder measures (D26) are read as floats.
+     */
+    public static function floats(): array
+    {
+        return [
+            'an int' => [3, 3.0],
+            'a float' => [1.5, 1.5],
+            'a numeric string' => ['0.1', 0.1],
+            'a negative string' => ['-2.25', -2.25],
+            'an int string' => ['12', 12.0],
+            'a padded string' => [' 2.5', 2.5],
+            'an exponent' => ['1e3', 1000.0],
+            'a comma decimal' => ['7,5', 9.0],
+            'a word' => ['abc', 9.0],
+            'an empty string' => ['', 9.0],
+            'a bool' => [true, 9.0],
+            'a list' => [[1.5], 9.0],
+        ];
+    }
+
+    #[DataProvider('floats')]
+    public function testGetFloatReadsNumbersAndNumericStrings(mixed $value, float $expected): void
+    {
+        $this->data->set('measure', $value);
+
+        $this->assertSame($expected, $this->data->getFloat('measure', 9.0));
+    }
+
+    public function testGetFloatOfAMissingKeyIsTheDefault(): void
+    {
+        $this->assertSame(0.0, $this->data->getFloat('nope'));
+        $this->assertSame(4.5, $this->data->getFloat('nope', 4.5));
+    }
 }

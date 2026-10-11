@@ -124,6 +124,27 @@ class Data implements DataInterface
   }
 
   /**
+   * Get a float value
+   *
+   * Ints, floats and numeric strings (dot decimal: "0.1", "1e3"); anything
+   * else — a comma decimal included — gives the default.
+   *
+   * @param string $path Dot notation path
+   * @param float $default Default value if not found or not numeric
+   * @return float
+   */
+  public function getFloat(string $path, float $default = 0.0): float
+  {
+    $result = $this->get($path);
+
+    if (is_int($result) || is_float($result) || (is_string($result) && is_numeric($result))) {
+      return (float) $result;
+    }
+
+    return $default;
+  }
+
+  /**
    * Get an integer value
    * 
    * @param string $path Dot notation path
