@@ -233,4 +233,98 @@ class DataTest extends TestCase
         $this->assertFalse($preserving->has('a.c'));
         $this->assertFalse((new Data())->sets(['a' => ['b' => null]])->has('a.b'), 'without preserving nulls, a null is no value');
     }
+
+    /**
+     * D30: getBool('true') was false — only true and an intval of 1 counted, so
+     * a flag read from an .env string or a YAML "yes" / "on" (Symfony YAML keeps
+     * them as strings) never switched on.
+     */
+    public static function truthyValues(): array
+    {
+        return [
+            'true' => [true],
+            'int 1' => [1],
+            '"1"' => ['1'],
+            '"true"' => ['true'],
+            '"TRUE"' => ['TRUE'],
+            '"yes"' => ['yes'],
+            '"Yes" padded' => [' Yes '],
+            '"on"' => ['on'],
+            '"ON"' => ['ON'],
+            'a decimal one, as before' => ['1.00'],
+        ];
+    }
+
+    #[DataProvider('truthyValues')]
+    public function testGetBoolReadsTheTruthyValues(mixed $value): void
+    {
+        $this->data->set('flag', $value);
+
+        $this->assertTrue($this->data->getBool('flag'));
+    }
+
+    public static function falsyValues(): array
+    {
+        return [
+            'false' => [false],
+            'int 0' => [0],
+            '"0"' => ['0'],
+            '"false"' => ['false'],
+            '"no"' => ['no'],
+            '"off"' => ['off'],
+            'empty string' => [''],
+            'int 2' => [2],
+            '"2"' => ['2'],
+            'a sentence' => ['yes please'],
+            'an empty list' => [[]],
+        ];
+    }
+
+    #[DataProvider('falsyValues')]
+    public function testGetBoolReadsEverythingElseAsFalse(mixed $value): void
+    {
+        $this->data->set('flag', $value);
+
+        $this->assertFalse($this->data->getBool('flag', true), 'a stored value never falls back to the default');
+    }
+
+    /**
+     * D30: a merge could not empty a list — flatten() produced no key for an
+     * empty array, so the old values survived.
+     */
+    public function testAMergedEmptyArrayReplacesTheList(): void
+    {
+        $this->data->set('list', ['a', 'b']);
+        $this->data->set('keep', 'me');
+
+        $this->data->sets(['list' => []]);
+
+        $this->assertSame([], $this->data->get('list'));
+        $this->assertSame('me', $this->data->get('keep'));
+    }
+
+    public function testAMergedEmptyArrayCreatesTheKey(): void
+    {
+        $this->data->sets(['opts' => ['filters' => [], 'size' => 3]]);
+
+        $this->assertTrue($this->data->has('opts.filters'));
+        $this->assertSame(['filters' => [], 'size' => 3], $this->data->get('opts'));
+    }
+
+    public function testAMergeIntoAnEmptyArrayFillsIt(): void
+    {
+        $this->data->sets(['list' => []]);
+        $this->data->sets(['list' => ['x']]);
+
+        $this->assertSame(['x'], $this->data->get('list'));
+    }
+
+    public function testAnUnmergedEmptyArrayReplacesTheListToo(): void
+    {
+        $this->data->set('list', ['a', 'b']);
+
+        $this->data->sets(['list' => []], false);
+
+        $this->assertSame([], $this->data->get('list'));
+    }
 }

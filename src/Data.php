@@ -101,7 +101,11 @@ class Data implements DataInterface
 
   /**
    * Get a boolean value
-   * 
+   *
+   * True for `true`, anything whose intval() is 1 (1, "1", "1.00") and the
+   * strings "true", "yes" and "on" in any case (what .env files and YAML
+   * "yes" / "on" hand over); false for everything else.
+   *
    * @param string $path Dot notation path
    * @param bool $default Default value if not found
    * @return bool
@@ -112,7 +116,11 @@ class Data implements DataInterface
       return $default;
     }
 
-    return true === $result || 1 === intval($result);
+    if (true === $result || 1 === intval($result)) {
+      return true;
+    }
+
+    return is_string($result) && in_array(strtolower(trim($result)), ['true', 'yes', 'on'], true);
   }
 
   /**
@@ -259,7 +267,10 @@ class Data implements DataInterface
       // Handle numeric keys
       $key = is_numeric($key) ? (int)$key : $key;
 
-      if (is_array($value)) {
+      if ([] === $value) {
+        // an empty array is a value of its own: a merge with it empties the list
+        $result[$key] = [];
+      } elseif (is_array($value)) {
         // Recursive call for sub-levels
         foreach ($this->flatten($value, $separator) as $subKey => $subValue) {
           $result[$key . $separator . $subKey] = $subValue;
