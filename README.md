@@ -84,6 +84,8 @@ $data->sets([
 ], false);
 ```
 
+An explicit empty array is a value: `sets(['tags' => []])` empties `tags`, it does not leave the old list.
+
 ### Getting Values
 
 #### `get(string $path, mixed $default = null): mixed`
@@ -97,7 +99,9 @@ $country = $data->get('user.country', 'USA');
 
 #### `getBool(string $path, bool $default = false): bool`
 
-Get a boolean value. Converts `1`, `'1'`, and `true` to `true`.
+Get a boolean value. `true`, anything whose `intval()` is 1 (`1`, `'1'`), and the strings `'true'`,
+`'yes'`, `'on'` in any case (what `.env` files and a YAML `yes` / `on` hand over) are `true`; everything
+else is `false`.
 
 ```php
 $isEnabled = $data->getBool('features.api');
@@ -111,6 +115,16 @@ Get an integer value with automatic type conversion.
 ```php
 $timeout = $data->getInt('config.timeout');
 $retries = $data->getInt('config.retries', 3);
+```
+
+#### `getFloat(string $path, float $default = 0.0): float`
+
+Get a float. Ints, floats and dot-decimal numeric strings (`'0.1'`, `'1e3'`) convert; anything else —
+a comma decimal like `'7,5'` included — gives the default. (On `Data` only; `DataInterface` gets it with
+the next major, so third-party implementers are not broken by a patch.)
+
+```php
+$margin = $data->getFloat('page.margin', 10.0);
 ```
 
 #### `getArray(string $path, array $default = []): array`
@@ -250,6 +264,7 @@ composer test-coverage
 
 ## Changelog
 
+- **2.0.4** — `getBool()` also reads `'true'`, `'yes'`, `'on'` (any case) as `true`; an explicit empty array in `sets()` replaces the list (a merge could not empty one); new `getFloat()`.
 - **2.0.3** — `has('0')` finds the key; `erase()` removes a key holding a preserved null; `set()` through a scalar at a numeric key replaces it instead of a TypeError.
 - **2.0.2** — PHP >= 8.2; PHPUnit 11.
 - **2.0.1** — `JDZ\Utils\DataInterface`, implemented by `Data`.
