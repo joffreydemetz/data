@@ -10,7 +10,7 @@ A PHP utility class for manipulating nested arrays using dot notation.
 - 🎨 **Typed Getters**: Type-safe retrieval with `getBool()`, `getInt()`, `getArray()`
 - 🔗 **Method Chaining**: Fluent interface for elegant code
 - 🎭 **Null Handling**: Optional null value preservation
-- ✅ **Type Safe**: Full PHP 8.2+ type declarations, contract in `JDZ\Utils\DataInterface`
+- ✅ **Typed**: typed signatures (`strict_types` comes with 3.0.0), contract in `JDZ\Utils\DataInterface`
 
 ## Installation
 
@@ -20,7 +20,7 @@ composer require jdz/data
 
 ## Requirements
 
-- PHP 8.2 or higher
+- PHP >= 8.2, tested on 8.2 to 8.6. 3.0.0 will require PHP >= 8.5: see [UPGRADE.md](UPGRADE.md).
 
 ## Quick Start
 
@@ -86,6 +86,9 @@ $data->sets([
 
 An explicit empty array is a value: `sets(['tags' => []])` empties `tags`, it does not leave the old list.
 
+In a merge, a `null` leaves the current value in place unless `withPreserveNulls()` is on; use
+`erase()` to remove a value. Every key is a path, in `sets()` too: see [Keys are paths](#keys-are-paths).
+
 ### Getting Values
 
 #### `get(string $path, mixed $default = null): mixed`
@@ -99,9 +102,10 @@ $country = $data->get('user.country', 'USA');
 
 #### `getBool(string $path, bool $default = false): bool`
 
-Get a boolean value. `true`, anything whose `intval()` is 1 (`1`, `'1'`), and the strings `'true'`,
-`'yes'`, `'on'` in any case (what `.env` files and a YAML `yes` / `on` hand over) are `true`; everything
-else is `false`.
+Get a boolean value. `true`, anything whose `intval()` is 1 (`1`, `'1'`, but also `1.9`, `'1abc'` and any
+non-empty array), and the strings `'true'`, `'yes'`, `'on'` in any case, spaces, tabs and line breaks
+around them ignored (what `.env` files and a YAML `yes` / `on` hand over) are `true`; everything else is
+`false`.
 
 ```php
 $isEnabled = $data->getBool('features.api');
@@ -185,7 +189,7 @@ $data->withPreserveNulls(true);
 $data->set('user.optional', null); // Null is preserved
 ```
 
-`preserveNulls()` is the deprecated name of the same method.
+`preserveNulls()` is the deprecated name of the same method (deprecated since 2.0.0, removed in 3.0.0).
 
 ## Working with Arrays
 
@@ -213,6 +217,22 @@ $users = $data->getArray('users');
 //   ['name' => 'Jane', 'email' => 'jane@example.com']
 // ]
 ```
+
+## Keys are paths
+
+A dot always separates levels, in a key given to `sets()` as in a path given to `set()` or `get()`. A
+key that holds a dot — a domain, a file name, a version — is split:
+
+```php
+$data->sets(['hosts' => ['example.com' => 'x']]);
+$data->all();                  // ['hosts' => ['example' => ['com' => 'x']]]
+$data->get('hosts.example.com'); // 'x'
+```
+
+Keep such values as values (a list of `['host' => 'example.com', …]`), not as keys.
+
+A key PHP reads as a number is stored as an int: `'7'`, but also `' 7'`, `'08'` (→ `8`) and `'1e3'`
+(→ `1000`). From 3.0.0 only plain integers are converted (see [UPGRADE.md](UPGRADE.md)).
 
 ## Method Chaining
 
@@ -264,11 +284,7 @@ composer test-coverage
 
 ## Changelog
 
-- **2.0.4** — `getBool()` also reads `'true'`, `'yes'`, `'on'` (any case) as `true`; an explicit empty array in `sets()` replaces the list (a merge could not empty one); new `getFloat()`.
-- **2.0.3** — `has('0')` finds the key; `erase()` removes a key holding a preserved null; `set()` through a scalar at a numeric key replaces it instead of a TypeError.
-- **2.0.2** — PHP >= 8.2; PHPUnit 11.
-- **2.0.1** — `JDZ\Utils\DataInterface`, implemented by `Data`.
-- **2.0.0** — Mutators (`set`, `sets`, `def`, `erase`) are typed `: self` for chaining; `withPreserveNulls()` replaces `preserveNulls()` (kept as a deprecated alias); tests and examples added.
+See [CHANGELOG.md](CHANGELOG.md); what 3.0.0 changes is in [UPGRADE.md](UPGRADE.md).
 
 ## License
 

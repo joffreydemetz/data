@@ -10,6 +10,10 @@ namespace JDZ\Utils;
 /**
  * Data utility class for nested array manipulation
  * Provides methods to work with nested arrays using dot notation
+ *
+ * Every key is a path: a dot in a key splits it into levels, in sets() as in set()
+ * ('example.com' => 'x' is stored as 'example' => ['com' => 'x']), and a key PHP reads
+ * as a number is stored as an int ('7', ' 7', '08' and '1e3' alike).
  * 
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
@@ -32,6 +36,10 @@ class Data implements DataInterface
 
   /**
    * Set multiple values at once
+   *
+   * A merge (the default) keeps the current values the new data does not name; a null in
+   * the new data leaves the current value unless withPreserveNulls() is on (erase() removes
+   * a value); an empty array replaces a list.
    * 
    * @param array $data Data to set
    * @param bool $merge Whether to merge with existing data
@@ -102,8 +110,9 @@ class Data implements DataInterface
   /**
    * Get a boolean value
    *
-   * True for `true`, anything whose intval() is 1 (1, "1", "1.00") and the
-   * strings "true", "yes" and "on" in any case (what .env files and YAML
+   * True for `true`, anything whose intval() is 1 (1, "1", "1.00", but also 1.9,
+   * "1abc" and any non-empty array) and the strings "true", "yes" and "on" in any
+   * case, spaces, tabs and line breaks around them ignored (what .env files and YAML
    * "yes" / "on" hand over); false for everything else.
    *
    * @param string $path Dot notation path
@@ -120,7 +129,8 @@ class Data implements DataInterface
       return true;
     }
 
-    return is_string($result) && in_array(strtolower(trim($result)), ['true', 'yes', 'on'], true);
+    // the characters trim() strips by default up to PHP 8.5; 8.6 adds \f
+    return is_string($result) && in_array(strtolower(trim($result, " \n\r\t\v\0")), ['true', 'yes', 'on'], true);
   }
 
   /**
@@ -369,7 +379,7 @@ class Data implements DataInterface
   /***  Deprecated Methods ***/
 
   /**
-   * @deprecated Use withPreserveNulls() instead
+   * @deprecated since 2.0.0, removed in 3.0.0: use withPreserveNulls()
    */
   public function preserveNulls(bool $preserve = true): self
   {

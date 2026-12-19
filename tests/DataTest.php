@@ -252,6 +252,8 @@ class DataTest extends TestCase
             '"on"' => ['on'],
             '"ON"' => ['ON'],
             'a decimal one, as before' => ['1.00'],
+            // intval() of a non-empty array is 1: documented since 2.1.0, kept until 3.0.0
+            'a non-empty list' => [['x']],
         ];
     }
 
@@ -277,6 +279,8 @@ class DataTest extends TestCase
             '"2"' => ['2'],
             'a sentence' => ['yes please'],
             'an empty list' => [[]],
+            // PHP 8.6 trim() strips \f: "yes\f" was true there, false on 8.2–8.5
+            'a word ending with a form feed' => ["yes\f"],
         ];
     }
 
@@ -361,5 +365,39 @@ class DataTest extends TestCase
     {
         $this->assertSame(0.0, $this->data->getFloat('nope'));
         $this->assertSame(4.5, $this->data->getFloat('nope', 4.5));
+    }
+
+    /**
+     * Documented in the README since 2.1.0: a key holding a dot is a path, in sets() as in set().
+     */
+    public function testADottedKeyInSetsBecomesLevels(): void
+    {
+        $this->data->sets(['hosts' => ['example.com' => 'x']]);
+
+        $this->assertSame(['hosts' => ['example' => ['com' => 'x']]], $this->data->all());
+        $this->assertNull($this->data->get('hosts.example.com.x'));
+        $this->assertSame('x', $this->data->get('hosts.example.com'));
+    }
+
+    /**
+     * Documented since 2.1.0: a key PHP reads as a number is stored as an int (3.0.0 keeps only
+     * the plain integers: '08', '1e3', ' 7' and '1.5' will stay strings).
+     */
+    public function testANumericLookingKeyIsStoredAsAnInt(): void
+    {
+        $this->data->sets(['k' => ['1e3' => 'a', ' 7' => 'b', '08' => 'c']]);
+
+        $this->assertSame(['k' => [1000 => 'a', 7 => 'b', 8 => 'c']], $this->data->all());
+    }
+
+    /**
+     * Documented since 2.1.0: without withPreserveNulls(), a merged null leaves the old value.
+     */
+    public function testAMergedNullKeepsTheOldValue(): void
+    {
+        $this->data->set('a', 'old')->sets(['a' => null]);
+
+        $this->assertSame('old', $this->data->get('a'));
+        $this->assertFalse($this->data->erase('a')->has('a'));
     }
 }
