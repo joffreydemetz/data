@@ -2,7 +2,7 @@
 
 /**
  * Typed Getters Example
- * 
+ *
  * Demonstrates getBool, getInt, and getArray methods
  */
 

@@ -2,7 +2,7 @@
 
 /**
  * Method Chaining Example
- * 
+ *
  * Demonstrates fluent interface with method chaining
  */
 

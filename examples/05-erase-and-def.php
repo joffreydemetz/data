@@ -2,7 +2,7 @@
 
 /**
  * Erase and Def Example
- * 
+ *
  * Demonstrates erasing values and setting default values
  */
 

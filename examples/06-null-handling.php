@@ -2,7 +2,7 @@
 
 /**
  * Null Handling Example
- * 
+ *
  * Demonstrates how null values are handled with preserveNulls option
  */
 

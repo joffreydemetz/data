@@ -2,7 +2,7 @@
 
 /**
  * Basic Usage Example
- * 
+ *
  * Demonstrates basic set, get, and has operations
  */
 
