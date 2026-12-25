@@ -7,10 +7,10 @@ A PHP utility class for manipulating nested arrays using dot notation.
 - 🎯 **Dot Notation**: Access nested array values with simple dot notation (`user.profile.name`)
 - 🔢 **Numeric Keys**: Work seamlessly with array indices
 - 🔄 **Bulk Operations**: Set multiple values at once with merge support
-- 🎨 **Typed Getters**: Type-safe retrieval with `getBool()`, `getInt()`, `getArray()`
+- 🎨 **Typed Getters**: Type-safe retrieval with `getBool()`, `getInt()`, `getFloat()`, `getArray()`
 - 🔗 **Method Chaining**: Fluent interface for elegant code
 - 🎭 **Null Handling**: Optional null value preservation
-- ✅ **Typed**: typed signatures (`strict_types` comes with 3.0.0), contract in `JDZ\Utils\DataInterface`
+- ✅ **Typed**: `strict_types` and full type declarations, contract in `JDZ\Utils\DataInterface`
 
 ## Installation
 
@@ -20,7 +20,8 @@ composer require jdz/data
 
 ## Requirements
 
-- PHP >= 8.2, tested on 8.2 to 8.6. 3.0.0 will require PHP >= 8.5: see [UPGRADE.md](UPGRADE.md).
+- PHP >= 8.5, tested on 8.5 and 8.6. On PHP 8.2 to 8.4, use the 2.1 line (`composer require jdz/data:^2.1`).
+- Coming from 2.x: see [UPGRADE.md](UPGRADE.md).
 
 ## Quick Start
 
@@ -84,6 +85,7 @@ $data->sets([
 ], false);
 ```
 
+Lists merge index by index: merging `['tags' => ['c']]` into `['tags' => ['a', 'b']]` gives `['c', 'b']`.
 An explicit empty array is a value: `sets(['tags' => []])` empties `tags`, it does not leave the old list.
 
 In a merge, a `null` leaves the current value in place unless `withPreserveNulls()` is on; use
@@ -124,8 +126,7 @@ $retries = $data->getInt('config.retries', 3);
 #### `getFloat(string $path, float $default = 0.0): float`
 
 Get a float. Ints, floats and dot-decimal numeric strings (`'0.1'`, `'1e3'`) convert; anything else —
-a comma decimal like `'7,5'` included — gives the default. (On `Data` only; `DataInterface` gets it with
-the next major, so third-party implementers are not broken by a patch.)
+a comma decimal like `'7,5'` included — gives the default.
 
 ```php
 $margin = $data->getFloat('page.margin', 10.0);
@@ -189,8 +190,6 @@ $data->withPreserveNulls(true);
 $data->set('user.optional', null); // Null is preserved
 ```
 
-`preserveNulls()` is the deprecated name of the same method (deprecated since 2.0.0, removed in 3.0.0).
-
 ## Working with Arrays
 
 Access array elements using numeric keys:
@@ -231,8 +230,8 @@ $data->get('hosts.example.com'); // 'x'
 
 Keep such values as values (a list of `['host' => 'example.com', …]`), not as keys.
 
-A key PHP reads as a number is stored as an int: `'7'`, but also `' 7'`, `'08'` (→ `8`) and `'1e3'`
-(→ `1000`). From 3.0.0 only plain integers are converted (see [UPGRADE.md](UPGRADE.md)).
+A plain integer key (`'7'`, `'-5'`) is stored as an int, as in any PHP array. Every other key stays the
+string it is: `'08'`, `'1e3'`, `' 7'`.
 
 ## Method Chaining
 
@@ -284,7 +283,7 @@ composer test-coverage
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md); what 3.0.0 changes is in [UPGRADE.md](UPGRADE.md).
+See [CHANGELOG.md](CHANGELOG.md); how to move from 2.x is in [UPGRADE.md](UPGRADE.md).
 
 ## License
 

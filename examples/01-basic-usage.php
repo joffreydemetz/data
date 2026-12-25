@@ -6,6 +6,8 @@
  * Demonstrates basic set, get, and has operations
  */
 
+declare(strict_types=1);
+
 require __DIR__ . '/../vendor/autoload.php';
 
 use JDZ\Utils\Data;

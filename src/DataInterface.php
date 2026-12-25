@@ -5,6 +5,8 @@
  * @license   MIT License; <https://opensource.org/licenses/MIT>
  */
 
+declare(strict_types=1);
+
 namespace JDZ\Utils;
 
 /**
@@ -25,7 +27,7 @@ interface DataInterface
     /**
      * Set multiple values at once
      *
-     * @param array $data Data to set
+     * @param array<mixed> $data Data to set
      * @param bool $merge Whether to merge with existing data
      * @return self
      */
@@ -68,11 +70,20 @@ interface DataInterface
     public function getInt(string $path, int $default = 0): int;
 
     /**
+     * Get a float value
+     *
+     * @param string $path Dot notation path
+     * @param float $default Default value if not found or not numeric
+     * @return float
+     */
+    public function getFloat(string $path, float $default = 0.0): float;
+
+    /**
      * Get an array value
      *
      * @param string $path Dot notation path
-     * @param array $default Default value if not found
-     * @return array
+     * @param array<mixed> $default Default value if not found
+     * @return array<mixed>
      */
     public function getArray(string $path, array $default = []): array;
 
@@ -104,7 +115,7 @@ interface DataInterface
     /**
      * Get all data
      *
-     * @return array
+     * @return array<mixed>
      */
     public function all(): array;
 }

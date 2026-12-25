@@ -6,6 +6,8 @@
  * Demonstrates sets (bulk setting) with merge options
  */
 
+declare(strict_types=1);
+
 require __DIR__ . '/../vendor/autoload.php';
 
 use JDZ\Utils\Data;

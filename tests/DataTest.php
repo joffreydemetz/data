@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Utils\Tests;
 
 use JDZ\Utils\Data;
@@ -252,7 +254,7 @@ class DataTest extends TestCase
             '"on"' => ['on'],
             '"ON"' => ['ON'],
             'a decimal one, as before' => ['1.00'],
-            // intval() of a non-empty array is 1: documented since 2.1.0, kept until 3.0.0
+            // intval() of a non-empty array is 1: documented since 2.1.0
             'a non-empty list' => [['x']],
         ];
     }
@@ -380,14 +382,84 @@ class DataTest extends TestCase
     }
 
     /**
-     * Documented since 2.1.0: a key PHP reads as a number is stored as an int (3.0.0 keeps only
-     * the plain integers: '08', '1e3', ' 7' and '1.5' will stay strings).
+     * Since 3.0.0 a key follows PHP's own array rule: a plain integer is an int, everything else
+     * is the string it was given as (2.x stored 1000, 7, 8, 1 and PHP_INT_MAX).
      */
-    public function testANumericLookingKeyIsStoredAsAnInt(): void
+    public static function keys(): array
     {
-        $this->data->sets(['k' => ['1e3' => 'a', ' 7' => 'b', '08' => 'c']]);
+        return [
+            'zero' => ['0', 0],
+            'an integer' => ['7', 7],
+            'a negative integer' => ['-5', -5],
+            'a leading zero' => ['08', '08'],
+            'an exponent' => ['1e3', '1e3'],
+            'a leading space' => [' 7', ' 7'],
+            'a trailing space' => ['7 ', '7 '],
+            'a plus sign' => ['+7', '+7'],
+            'more digits than an int holds' => ['99999999999999999999', '99999999999999999999'],
+        ];
+    }
 
-        $this->assertSame(['k' => [1000 => 'a', 7 => 'b', 8 => 'c']], $this->data->all());
+    #[DataProvider('keys')]
+    public function testOnlyAPlainIntegerKeyIsAnInt(string $key, int|string $stored): void
+    {
+        $expected = ['k' => [$stored => ['n' => 'v']]];
+
+        $this->assertSame($expected, (new Data())->sets(['k' => [$key => ['n' => 'v']]])->all(), 'sets()');
+        $this->assertSame($expected, (new Data())->sets(['k' => [$key => ['n' => 'v']]], false)->all(), 'sets() without merging');
+
+        $data = (new Data())->set("k.$key.n", 'v');
+        $this->assertSame($expected, $data->all(), 'set()');
+        $this->assertSame('v', $data->get("k.$key.n"));
+        $this->assertTrue($data->has("k.$key.n"));
+        $this->assertTrue($data->withPreserveNulls()->has("k.$key.n"));
+        $this->assertTrue($data->has("k.$key"));
+        $this->assertSame(['k' => []], $data->erase("k.$key")->all());
+    }
+
+    /**
+     * '08' and '8' were one key in 2.x: the second overwrote the first.
+     */
+    public function testKeysThatReadAsTheSameNumberStayApart(): void
+    {
+        $this->data->sets(['zip' => ['08' => 'a', '8' => 'b']]);
+
+        $this->assertSame(['zip' => ['08' => 'a', 8 => 'b']], $this->data->all());
+    }
+
+    /**
+     * Under strict_types an int key has to be turned into a path before set() and explode().
+     */
+    public function testSetsTakesATopLevelList(): void
+    {
+        $this->assertSame(['a', 'b'], (new Data())->sets(['a', 'b'])->all());
+        $this->assertSame([3 => 'a', 7 => ['n' => 'b']], (new Data())->sets([3 => 'a', 7 => ['n' => 'b']], false)->all());
+    }
+
+
+    /**
+     * A merge renumbered the plain values held at top-level int keys: 7 became 0, and setting 7
+     * again added an entry instead of replacing the first.
+     */
+    public function testAMergeKeepsTopLevelIntKeys(): void
+    {
+        $this->data->sets([7 => 'x', 'a' => 1]);
+        $this->assertSame([7 => 'x', 'a' => 1], $this->data->all());
+
+        $this->data->sets([7 => 'y', 9 => 'z']);
+        $this->assertSame([7 => 'y', 'a' => 1, 9 => 'z'], $this->data->all());
+
+        $this->data->sets(['b' => 2]);
+        $this->assertSame([7 => 'y', 'a' => 1, 9 => 'z', 'b' => 2], $this->data->all());
+    }
+
+    public function testATopLevelListMergesByIndexAsANestedOneDoes(): void
+    {
+        $this->data->sets(['a', 'b', 'l' => ['a', 'b']]);
+
+        $this->data->sets(['c', 'l' => ['c']]);
+
+        $this->assertSame(['c', 'b', 'l' => ['c', 'b']], $this->data->all());
     }
 
     /**

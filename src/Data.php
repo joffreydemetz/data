@@ -5,6 +5,8 @@
  * @license   MIT License; <https://opensource.org/licenses/MIT>
  */
 
+declare(strict_types=1);
+
 namespace JDZ\Utils;
 
 /**
@@ -12,14 +14,15 @@ namespace JDZ\Utils;
  * Provides methods to work with nested arrays using dot notation
  *
  * Every key is a path: a dot in a key splits it into levels, in sets() as in set()
- * ('example.com' => 'x' is stored as 'example' => ['com' => 'x']), and a key PHP reads
- * as a number is stored as an int ('7', ' 7', '08' and '1e3' alike).
+ * ('example.com' => 'x' is stored as 'example' => ['com' => 'x']). A plain integer key ('7')
+ * is an int, as in any PHP array; '08', '1e3' and ' 7' stay strings.
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
 class Data implements DataInterface
 {
     protected bool $preserveNulls = false;
+    /** @var array<mixed> */
     protected array $data = [];
 
     /**
@@ -39,9 +42,9 @@ class Data implements DataInterface
      *
      * A merge (the default) keeps the current values the new data does not name; a null in
      * the new data leaves the current value unless withPreserveNulls() is on (erase() removes
-     * a value); an empty array replaces a list.
+     * a value); an empty array replaces a list. Lists merge index by index.
      *
-     * @param array $data Data to set
+     * @param array<mixed> $data Data to set
      * @param bool $merge Whether to merge with existing data
      * @return self
      */
@@ -50,13 +53,13 @@ class Data implements DataInterface
         if (true === $merge) {
             $current = $this->flatten($this->data);
             $data = $this->flatten($data);
-            $this->data = $this->unflatten([...$current, ...$data]);
+            $this->data = $this->unflatten(array_replace($current, $data));
             return $this;
         }
 
         $data = $this->unflatten($data);
         foreach ($data as $key => $value) {
-            $this->set($key, $value);
+            $this->set((string) $key, $value);
         }
 
         return $this;
@@ -75,9 +78,6 @@ class Data implements DataInterface
         $nodes = explode('.', $path); // Split the string into segments
 
         foreach ($nodes as $key) {
-            // If the key is numeric, force conversion to integer
-            $key = is_numeric($key) ? (int) $key : $key;
-
             // If the node doesn't exist or is not compliant, initialize it
             // (a scalar at a numeric key used to be kept, then indexed by the next key: TypeError)
             if (!isset($node[$key]) || !is_array($node[$key])) {
@@ -176,8 +176,8 @@ class Data implements DataInterface
      * Get an array value
      *
      * @param string $path Dot notation path
-     * @param array $default Default value if not found
-     * @return array
+     * @param array<mixed> $default Default value if not found
+     * @return array<mixed>
      */
     public function getArray(string $path, array $default = []): array
     {
@@ -225,14 +225,12 @@ class Data implements DataInterface
         $lastKey = array_pop($nodes);
 
         foreach ($nodes as $key) {
-            $key = is_numeric($key) ? (int) $key : $key;
             if (!isset($node[$key]) || !is_array($node[$key])) {
                 return false;
             }
             $node = &$node[$key];
         }
 
-        $lastKey = is_numeric($lastKey) ? (int) $lastKey : $lastKey;
         return array_key_exists($lastKey, $node);
     }
 
@@ -250,9 +248,6 @@ class Data implements DataInterface
 
         // Traverse array levels
         foreach ($nodes as $key) {
-            // Handle numeric keys
-            $key = is_numeric($key) ? (int) $key : $key;
-
             if (!isset($node[$key]) || !is_array($node[$key])) {
                 return $this; // If an intermediate key is missing, stop
             }
@@ -260,7 +255,6 @@ class Data implements DataInterface
         }
 
         // Handle the final key
-        $lastKey = is_numeric($lastKey) ? (int) $lastKey : $lastKey;
         // array_key_exists, not isset: a preserved null is erased too
         if (array_key_exists($lastKey, $node)) {
             unset($node[$lastKey]); // Delete the final key
@@ -272,7 +266,7 @@ class Data implements DataInterface
     /**
      * Get all data
      *
-     * @return array
+     * @return array<mixed>
      */
     public function all(): array
     {
@@ -286,6 +280,9 @@ class Data implements DataInterface
      *   'key' => ['key2' => ['key3' => 'value']]
      * Becomes:
      *   'key.key2.key3' => 'value'
+     *
+     * @param array<mixed>|null $data Data to flatten, the stored data when null
+     * @return array<mixed>
      */
     protected function flatten(?array $data = null, string $separator = '.'): array
     {
@@ -295,9 +292,6 @@ class Data implements DataInterface
 
         $result = [];
         foreach ($data as $key => $value) {
-            // Handle numeric keys
-            $key = is_numeric($key) ? (int) $key : $key;
-
             if ([] === $value) {
                 // an empty array is a value of its own: a merge with it empties the list
                 $result[$key] = [];
@@ -322,6 +316,9 @@ class Data implements DataInterface
      *   'key.key2.key3' => 'value'
      * Becomes:
      *   'key' => ['key2' => ['key3' => 'value']]
+     *
+     * @param array<mixed>|null $data Data to unflatten, the stored data when null
+     * @return array<mixed>
      */
     protected function unflatten(?array $data = null): array
     {
@@ -329,13 +326,10 @@ class Data implements DataInterface
         $result = [];
 
         foreach ($data as $flatKey => $value) {
-            $keys = explode('.', $flatKey); // Split the key by dots
+            $keys = explode('.', (string) $flatKey); // Split the key by dots
             $current = &$result; // Reference to build the multidimensional array
 
             foreach ($keys as $key) {
-                // Handle numeric keys
-                $key = is_numeric($key) ? (int) $key : $key;
-
                 if (!isset($current[$key]) || !is_array($current[$key])) {
                     $current[$key] = []; // Create a new sub-structure if it doesn't exist
                 }
@@ -356,9 +350,6 @@ class Data implements DataInterface
 
         // Traverse array levels
         foreach ($nodes as $key) {
-            // Handle numeric keys
-            $key = is_numeric($key) ? (int) $key : $key;
-
             if (!isset($node[$key]) || !is_array($node[$key])) {
                 $null = null; // To handle the reference in case of failure
                 return $null; // Return a null reference if an intermediate key is missing
@@ -367,23 +358,11 @@ class Data implements DataInterface
         }
 
         // Handle the final key
-        $lastKey = is_numeric($lastKey) ? (int) $lastKey : $lastKey;
         if (isset($node[$lastKey])) {
             return $node[$lastKey]; // Return the reference to the value
         }
 
         $null = null; // Return a null reference if the final key doesn't exist
         return $null;
-    }
-
-    /***  Deprecated Methods ***/
-
-    /**
-     * @deprecated since 2.0.0, removed in 3.0.0: use withPreserveNulls()
-     */
-    public function preserveNulls(bool $preserve = true): self
-    {
-        $this->withPreserveNulls($preserve);
-        return $this;
     }
 }

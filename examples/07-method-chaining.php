@@ -6,6 +6,8 @@
  * Demonstrates fluent interface with method chaining
  */
 
+declare(strict_types=1);
+
 require __DIR__ . '/../vendor/autoload.php';
 
 use JDZ\Utils\Data;

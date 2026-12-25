@@ -6,6 +6,8 @@
  * Demonstrates getBool, getInt, and getArray methods
  */
 
+declare(strict_types=1);
+
 require __DIR__ . '/../vendor/autoload.php';
 
 use JDZ\Utils\Data;

@@ -3,6 +3,30 @@
 All notable changes to `jdz/data`. Versions follow [semver](https://semver.org/): a major drops
 a PHP version or breaks an API, a minor adds or deprecates, a patch fixes.
 
+## 3.0.0 — 2026-12-26
+
+PHP >= 8.5, tested on 8.5 and 8.6. The 2.1 line stays open for fixes on PHP 8.2 to 8.4. How to move:
+[UPGRADE.md](UPGRADE.md).
+
+### Changed
+
+- Only a plain integer key is stored as an int. `'08'`, `'1e3'`, `' 7'` and `'+7'` stay strings (2.x
+  stored `8`, `1000`, `7` and `7`, so `'08'` overwrote `'8'`), and so does a key with more digits than an
+  int holds.
+- A merging `sets()` keeps the top-level int keys. 2.x renumbered them when they held plain values:
+  `sets([7 => 'x'])` was stored at `0`, and a top-level list was added after the current one instead of
+  merging index by index, as a nested list does.
+- `DataInterface` declares `getFloat()`.
+- `declare(strict_types=1)` in every file.
+
+### Removed
+
+- `preserveNulls()`: use `withPreserveNulls()`.
+
+### Tests
+
+- PHPUnit 13.
+
 ## 2.1.0 — 2026-12-19
 
 Compatibility release: PHP >= 8.2 kept, tested on PHP 8.2 to 8.6 with zero deprecations.
